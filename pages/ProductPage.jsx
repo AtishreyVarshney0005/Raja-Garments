@@ -1,10 +1,14 @@
 import { useState } from "react";
-import { REVIEWS, discount, inr } from "../data.js";
+import { COLORS, REVIEWS, SHIRTS, discount, inr } from "../data.js";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Stars } from "../components/Reviews.jsx";
 
 export default function ProductPage({ item, addToCart, isWishlisted, toggleWishlist, go }) {
   const [size, setSize] = useState(item.sizes.includes("M") ? "M" : item.sizes[0]);
+  const [selectedColor, setSelectedColor] = useState(item.color);
+  const relatedProducts = SHIRTS
+    .filter((product) => product.category === item.category && product.id !== item.id)
+    .slice(0, 4);
 
   return (
     <main className="product-page">
@@ -26,6 +30,7 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
             className="product-image-main"
             src={item.image}
             alt={item.name}
+            loading="eager"
           />
         </div>
         <section className="product-info">
@@ -57,12 +62,23 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
               <p>{item.description}</p>
             </section>
           )}
-          {item.productDetails && (
-            <div className="product-color-option">
-              <span>Select colour <strong>{item.productDetails.find(([label]) => label === "Colour")?.[1]}</strong></span>
-              <span className="product-color-swatch" style={{ backgroundColor: item.color.hex }} aria-hidden="true" />
+          <div className="product-color-option">
+            <span>Select colour <strong>{selectedColor.name}</strong></span>
+            <div className="product-color-options" role="group" aria-label="Select colour">
+              {COLORS.map((color) => (
+                <button
+                  key={color.name}
+                  type="button"
+                  className={"product-color-swatch" + (selectedColor.name === color.name ? " selected" : "")}
+                  style={{ backgroundColor: color.hex }}
+                  aria-label={color.name}
+                  aria-pressed={selectedColor.name === color.name}
+                  title={color.name}
+                  onClick={() => setSelectedColor(color)}
+                />
+              ))}
             </div>
-          )}
+          </div>
           {!item.productDetails && <div className="product-highlights">
             <h2>Product highlights</h2>
             <ul>
@@ -85,7 +101,7 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
             ))}
           </div>
           <div className="product-actions">
-            <button className="primary wide" onClick={() => addToCart({ ...item, size })}>Add to bag <span aria-hidden="true">→</span></button>
+            <button className="primary wide" onClick={() => addToCart({ ...item, size, color: selectedColor })}>Add to bag <span aria-hidden="true">→</span></button>
             <button
               className={"wishlist-action" + (isWishlisted ? " on" : "")}
               onClick={toggleWishlist}
@@ -104,7 +120,7 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
               <dl>
                 {item.productDetails
                   ? item.productDetails.map(([label, value]) => (
-                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                    <div key={label}><dt>{label}</dt><dd>{label === "Colour" ? selectedColor.name : value}</dd></div>
                   ))
                   : (
                     <>
@@ -135,6 +151,27 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
           </div>
         </section>
       </div>
+      {relatedProducts.length > 0 && (
+        <section className="related-products" aria-labelledby="related-products-heading">
+          <h2 id="related-products-heading" className="section-title">More from {item.category}</h2>
+          <div className="related-products-grid">
+            {relatedProducts.map((product) => (
+              <button
+                key={product.id}
+                type="button"
+                className="related-product-card"
+                onClick={() => go(`/products/${product.id}`)}
+              >
+                <ProductImage src={product.image} alt={product.name} />
+                <span className="related-product-name">{product.name}</span>
+                <span className="related-product-price">
+                  {inr(product.price)} <s>{inr(product.mrp)}</s>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {item.reviews > 0 && (
         <>
           <div className="row-title reviews-title">

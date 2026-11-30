@@ -1,4 +1,4 @@
-export function ProductImage({ src, alt, className = "" }) {
+export function ProductImage({ src, alt, className = "", loading = "lazy" }) {
   return (
     <div
       className={`product-image ${className}`.trim()}
@@ -6,7 +6,13 @@ export function ProductImage({ src, alt, className = "" }) {
       aria-label={src ? undefined : `${alt} photo coming soon`}
     >
       {src ? (
-        <img src={src} alt={alt} loading="lazy" />
+        <img
+          src={src}
+          alt={alt}
+          loading={loading}
+          decoding="async"
+          fetchPriority={loading === "eager" ? "high" : undefined}
+        />
       ) : (
         <div className="product-image-placeholder" aria-hidden="true">
           <span className="product-image-monogram">RG</span>

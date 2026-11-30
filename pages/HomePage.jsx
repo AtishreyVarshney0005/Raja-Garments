@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
-import slide1 from "../assets/crousel/C1.png";
-import slide2 from "../assets/crousel/C2.png";
-import slide3 from "../assets/crousel/C3.png";
-import slide4 from "../assets/crousel/C4.png";
-import slide5 from "../assets/crousel/C5.png";
-import slide6 from "../assets/crousel/C6.png";
-import menCategory from "../assets/shop-by-feature/men.png";
-import womenCategory from "../assets/shop-by-feature/women.png";
-import kidsCategory from "../assets/shop-by-feature/kids.png";
-import newbornCategory from "../assets/shop-by-feature/new-born.png";
-import feature1 from "../assets/1.png";
-import feature2 from "../assets/2.png";
-import feature3 from "../assets/3.png";
-import feature4 from "../assets/4.png";
-import feature5 from "../assets/5.png";
+import slide1 from "../assets/crousel/C1.jpg";
+import slide2 from "../assets/crousel/C2.jpg";
+import slide3 from "../assets/crousel/C3.jpg";
+import slide4 from "../assets/crousel/C4.jpg";
+import slide5 from "../assets/crousel/C5.jpg";
+import slide6 from "../assets/crousel/C6.jpg";
+import menCategory from "../assets/shop-by-feature/men.jpg";
+import womenCategory from "../assets/shop-by-feature/women.jpg";
+import kidsCategory from "../assets/shop-by-feature/kids.jpg";
+import newbornCategory from "../assets/shop-by-feature/new-born.jpg";
+import feature1 from "../assets/1.jpg";
+import feature2 from "../assets/2.jpg";
+import feature3 from "../assets/3.jpg";
+import feature4 from "../assets/4.jpg";
+import feature5 from "../assets/5.jpg";
 
 const heroSlides = [
   { image: slide1, alt: "Bestsellers, chosen by many" },
@@ -49,6 +49,7 @@ export default function HomePage({ go }) {
     }, 6000);
     return () => window.clearInterval(timer);
   }, []);
+  const nextSlide = (activeSlide + 1) % heroSlides.length;
 
   return (
     <main className="home-page">
@@ -58,9 +59,12 @@ export default function HomePage({ go }) {
             <img
               className={`hero-slide${index === activeSlide ? " active" : ""}`}
               key={item.image}
-              src={item.image}
+              src={index === activeSlide || index === nextSlide ? item.image : undefined}
               alt=""
               aria-hidden="true"
+              loading={index === activeSlide ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={index === activeSlide ? "high" : "low"}
             />
           ))}
           <button

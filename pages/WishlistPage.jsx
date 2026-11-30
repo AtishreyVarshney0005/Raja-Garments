@@ -1,5 +1,6 @@
 import { discount, inr } from "../data.js";
 import { ProductImage } from "../components/ProductImage.jsx";
+import { RemoveButton } from "../components/RemoveButton.jsx";
 
 export default function WishlistPage({ items, go, removeItem }) {
   return (
@@ -19,7 +20,10 @@ export default function WishlistPage({ items, go, removeItem }) {
                 <b>{item.name}</b>
                 <span>{inr(item.price)} <s>{inr(item.mrp)}</s> <em>{discount(item)}% off</em></span>
               </button>
-              <button className="text-button" onClick={() => removeItem(item.id)}>Remove</button>
+              <RemoveButton
+                label={`Remove ${item.name} from wishlist`}
+                onClick={() => removeItem(item.id)}
+              />
             </article>
           ))}
         </div>

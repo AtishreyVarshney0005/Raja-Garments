@@ -1,5 +1,6 @@
 import { inr } from "../data.js";
 import { ProductImage } from "../components/ProductImage.jsx";
+import { RemoveButton } from "../components/RemoveButton.jsx";
 
 export default function CartPage({ items, go, removeItem }) {
   const total = items.reduce((sum, item) => sum + item.price, 0);
@@ -22,7 +23,10 @@ export default function CartPage({ items, go, removeItem }) {
                   <b>{item.name}</b>
                   <p>Size: {item.size} · Color: {item.color.name}</p>
                   <strong>{inr(item.price)}</strong>
-                  <button className="text-button" onClick={() => removeItem(item.lineId)}>Remove</button>
+                  <RemoveButton
+                    label={`Remove ${item.name} from cart`}
+                    onClick={() => removeItem(item.lineId)}
+                  />
                 </div>
               </article>
             ))}

@@ -60,6 +60,13 @@ const productGroups = [
   },
 ];
 
+const collectionDescriptions = {
+  Men: "An easy-to-style piece from our men's collection, made to fit naturally into everyday wardrobes. Pair it with your favourite essentials for a relaxed, put-together look.",
+  Women: "A versatile style from our women's collection, ready for everyday outings or special plans. Pair it with your wardrobe favourites to make the look your own.",
+  Kids: "A cheerful addition to our kids' collection, ready to pair with their favourite pieces for playtime, outings and family days.",
+  "New Born": "A sweet everyday addition to our newborn collection, easy to coordinate with your little one's wardrobe.",
+};
+
 const imageProducts = productGroups.flatMap((group, groupIndex) =>
   Object.entries(productImages)
     .filter(([path]) => path.includes(`/products/${group.folder}/`))
@@ -79,6 +86,8 @@ const imageProducts = productGroups.flatMap((group, groupIndex) =>
         category: group.name,
         image,
         imagePath: path,
+        description: collectionDescriptions[group.name],
+        stockStatus: ["In Stock", "Ready to Ship", "Secure Payment"],
         color,
         sizes: group.sizes,
         price,
