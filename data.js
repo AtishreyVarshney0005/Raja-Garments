@@ -1,0 +1,134 @@
+export const CATEGORIES = [
+  { name: "Men", color: "#2f4a5c" },
+  { name: "Women", color: "#b3394a" },
+  { name: "Festive Wear", color: "#d9a441" },
+  { name: "Kids", color: "#7a1f2b" },
+  { name: "Accessories", color: "#8a8178" },
+];
+
+export const BANNERS = [
+  {
+    title: "The Royal Collection",
+    sub: "Up to 30% Off",
+    bg: "linear-gradient(120deg,#3b2a24,#6b3a2e)",
+  },
+  {
+    title: "Festive Edit",
+    sub: "New arrivals",
+    bg: "linear-gradient(120deg,#2b3a2f,#5b6b3a)",
+  },
+  {
+    title: "Everyday Shirts",
+    sub: "Flat 48% Off",
+    bg: "linear-gradient(120deg,#1c2a4a,#3a4f7a)",
+  },
+];
+
+export const REVIEWS = [
+  { name: "Priya M.", text: "Amazing quality & perfect fit!", stars: 5 },
+  { name: "Rahul S.", text: "Highly recommended!", stars: 5 },
+  {
+    name: "Rohan S.",
+    text: "Perfect fit and really premium fabric.",
+    stars: 5,
+  },
+  { name: "Anish M.", text: "Good quality, exactly as shown.", stars: 4 },
+];
+
+export const COLORS = [
+  { name: "Olive", hex: "#6b7a45" },
+  { name: "Navy", hex: "#16224a" },
+  { name: "Maroon", hex: "#6a1b2a" },
+  { name: "Grey", hex: "#555a5f" },
+  { name: "Blue", hex: "#3f6fb5" },
+  { name: "White", hex: "#f2f2ee" },
+];
+
+const productImages = import.meta.glob("./assets/products/**/*.{jpg,webp}", {
+  eager: true,
+  import: "default",
+});
+
+const productGroups = [
+  { name: "Men", folder: "men", sizes: ["S", "M", "L", "XL", "XXL"] },
+  { name: "Women", folder: "women", sizes: ["S", "M", "L", "XL", "XXL"] },
+  { name: "Kids", folder: "kids", sizes: ["2Y", "3Y", "4Y", "5Y", "6Y"] },
+  {
+    name: "New Born",
+    folder: "new-born",
+    sizes: ["0-3M", "3-6M", "6-9M", "9-12M"],
+  },
+];
+
+const imageProducts = productGroups.flatMap((group, groupIndex) =>
+  Object.entries(productImages)
+    .filter(([path]) => path.includes(`/products/${group.folder}/`))
+    .sort(([pathA], [pathB]) => {
+      const numberA = Number(pathA.match(/\/(\d+)\.(?:jpg|webp)$/i)?.[1]);
+      const numberB = Number(pathB.match(/\/(\d+)\.(?:jpg|webp)$/i)?.[1]);
+      return numberA - numberB;
+    })
+    .map(([path, image], index) => {
+      const id = groupIndex * 10 + index + 1;
+      const color = COLORS[id % COLORS.length];
+      const price = 1299 + (id % 4) * 200;
+      return {
+        id,
+        name: `${group.name} Style ${String(index + 1).padStart(2, "0")}`,
+        type: group.name,
+        category: group.name,
+        image,
+        imagePath: path,
+        color,
+        sizes: group.sizes,
+        price,
+        mrp: price + 1200,
+        rating: 4.2 + (id % 5) / 10,
+        reviews: 60 + id * 11,
+        popularity: 100 - id,
+      };
+    }),
+);
+
+export const SHIRTS = [
+  ...imageProducts,
+  {
+    id: 41,
+    name: "Olive Shimmer Botanical Printed Crop Top",
+    type: "Crop Top",
+    category: "Women",
+    color: COLORS[0],
+    sizes: ["XS", "S", "M", "L", "XL", "2XL"],
+    price: 701,
+    mrp: 1298,
+    rating: 0,
+    reviews: 0,
+    popularity: 101,
+    stockStatus: ["In Stock", "Ready to Ship", "Secure Payment"],
+    paymentMethods: ["Pay on Delivery"],
+    returnPolicy: "15-Day Returns & Exchange Available",
+    description:
+      "A muted olive crop top with a botanical print and shimmer finish. Its sleeveless cut, V-neck and regular straight silhouette bring a polished, contemporary feel to fusion dressing.",
+    productDetails: [
+      ["Style Code", "SMUA6TU3267B"],
+      ["Pattern", "Botanical"],
+      ["Occasion", "Fusion"],
+      ["Fabric", "Shimmer"],
+      ["Net Quantity", "1N"],
+      ["Colour", "Olive"],
+      ["Product Category", "Crop Top"],
+      ["Sleeve", "Sleeveless"],
+      ["Fit", "Regular"],
+      ["Neck", "V-Neck"],
+    ],
+    sizeFit: 'The model (height 5\'10") is wearing size S.',
+    careInstructions: "Hand wash.",
+    manufacturer:
+      "SOCH APPARELS PRIVATE LIMITED, No 14, Bachammal Road, CoxTown, Bengaluru (Bangalore) Urban, Karnataka, 560005",
+    countryOfOrigin: "India",
+  },
+];
+
+export const inr = (amount) => `₹${amount.toLocaleString("en-IN")}`;
+export const discount = (product) =>
+  Math.round(((product.mrp - product.price) / product.mrp) * 100);
