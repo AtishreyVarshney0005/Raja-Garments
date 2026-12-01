@@ -50,6 +50,10 @@ export default function App() {
 
   const addToCart = (item) => {
     setCart((items) => [...items, { ...item, lineId: `${item.id}-${Date.now()}` }]);
+  };
+
+  const buyNow = (item) => {
+    addToCart(item);
     navigate("/cart");
   };
 
@@ -83,6 +87,7 @@ export default function App() {
           item={product}
           go={navigate}
           addToCart={addToCart}
+          buyNow={buyNow}
           isWishlisted={wishlist.includes(product.id)}
           toggleWishlist={() => toggleWishlist(product)}
         />

@@ -3,9 +3,25 @@ import { COLORS, REVIEWS, SHIRTS, discount, inr } from "../data.js";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Stars } from "../components/Reviews.jsx";
 
-export default function ProductPage({ item, addToCart, isWishlisted, toggleWishlist, go }) {
+export default function ProductPage({
+  item,
+  addToCart,
+  buyNow,
+  isWishlisted,
+  toggleWishlist,
+  go,
+}) {
   const [size, setSize] = useState(item.sizes.includes("M") ? "M" : item.sizes[0]);
   const [selectedColor, setSelectedColor] = useState(item.color);
+  const [activeView, setActiveView] = useState("front");
+  const productViews = [
+    { id: "front", label: "Front", src: item.images?.front || item.image },
+    { id: "left", label: "Left", src: item.images?.left },
+    { id: "right", label: "Right", src: item.images?.right },
+    { id: "back", label: "Back", src: item.images?.back },
+  ];
+  const selectedView =
+    productViews.find((view) => view.id === activeView) || productViews[0];
   const relatedProducts = SHIRTS
     .filter((product) => product.category === item.category && product.id !== item.id)
     .slice(0, 4);
@@ -28,10 +44,43 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
         <div className="gallery">
           <ProductImage
             className="product-image-main"
-            src={item.image}
-            alt={item.name}
+            src={selectedView.src}
+            alt={`${item.name} - ${selectedView.label} view`}
             loading="eager"
           />
+          <div className="product-view-options" role="group" aria-label="Product image views">
+            {productViews.map((view) => (
+              <button
+                key={view.id}
+                type="button"
+                className="product-view-option"
+                disabled={!view.src}
+                aria-label={
+                  view.src
+                    ? `${view.label} product view`
+                    : `${view.label} photo not uploaded`
+                }
+                aria-pressed={activeView === view.id}
+                onClick={() => setActiveView(view.id)}
+              >
+                {view.src ? (
+                  <img src={view.src} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="product-view-unavailable">Photo needed</span>
+                )}
+                <span>{view.label}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={"product-image-wishlist" + (isWishlisted ? " on" : "")}
+            onClick={toggleWishlist}
+            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            aria-pressed={isWishlisted}
+          >
+            {isWishlisted ? "♥" : "♡"}
+          </button>
         </div>
         <section className="product-info">
           <p className="product-category">RAJA GARMENTS <span>•</span> {item.category} COLLECTION</p>
@@ -101,12 +150,20 @@ export default function ProductPage({ item, addToCart, isWishlisted, toggleWishl
             ))}
           </div>
           <div className="product-actions">
-            <button className="primary wide" onClick={() => addToCart({ ...item, size, color: selectedColor })}>Add to bag <span aria-hidden="true">→</span></button>
             <button
-              className={"wishlist-action" + (isWishlisted ? " on" : "")}
-              onClick={toggleWishlist}
-              aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-            >{isWishlisted ? "♥" : "♡"}</button>
+              type="button"
+              className="primary wide"
+              onClick={() => addToCart({ ...item, size, color: selectedColor })}
+            >
+              Add to Cart <span aria-hidden="true">→</span>
+            </button>
+            <button
+              type="button"
+              className="buy-now-button"
+              onClick={() => buyNow({ ...item, size, color: selectedColor })}
+            >
+              Buy Now <span aria-hidden="true">→</span>
+            </button>
           </div>
           {(item.paymentMethods || item.returnPolicy) && (
             <div className="product-service-info">

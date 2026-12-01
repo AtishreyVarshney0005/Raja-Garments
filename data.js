@@ -49,6 +49,23 @@ const productImages = import.meta.glob("./assets/products/**/*.{jpg,webp}", {
   import: "default",
 });
 
+const productAngleImages = Object.entries(productImages).reduce(
+  (images, [path, image]) => {
+    const match = path.match(
+      /\/products\/([^/]+)\/(\d+)-(left|right|back)\.(?:jpg|webp)$/i,
+    );
+    if (!match) return images;
+
+    const productKey = `${match[1]}/${match[2]}`;
+    images[productKey] = {
+      ...images[productKey],
+      [match[3].toLowerCase()]: image,
+    };
+    return images;
+  },
+  {},
+);
+
 const productGroups = [
   { name: "Men", folder: "men", sizes: ["S", "M", "L", "XL", "XXL"] },
   { name: "Women", folder: "women", sizes: ["S", "M", "L", "XL", "XXL"] },
@@ -69,22 +86,34 @@ const collectionDescriptions = {
 
 const imageProducts = productGroups.flatMap((group, groupIndex) =>
   Object.entries(productImages)
-    .filter(([path]) => path.includes(`/products/${group.folder}/`))
+    .filter(
+      ([path]) =>
+        path.includes(`/products/${group.folder}/`) &&
+        /\/\d+\.(?:jpg|webp)$/i.test(path),
+    )
     .sort(([pathA], [pathB]) => {
       const numberA = Number(pathA.match(/\/(\d+)\.(?:jpg|webp)$/i)?.[1]);
       const numberB = Number(pathB.match(/\/(\d+)\.(?:jpg|webp)$/i)?.[1]);
       return numberA - numberB;
     })
-    .map(([path, image], index) => {
-      const id = groupIndex * 10 + index + 1;
+    .map(([path, image]) => {
+      const productNumber = Number(path.match(/\/(\d+)\.(?:jpg|webp)$/i)[1]);
+      const id =
+        productNumber <= 10
+          ? groupIndex * 10 + productNumber
+          : 41 + groupIndex * 10 + productNumber - 10;
       const color = COLORS[id % COLORS.length];
       const price = 1299 + (id % 4) * 200;
       return {
         id,
-        name: `${group.name} Style ${String(index + 1).padStart(2, "0")}`,
+        name: `${group.name} Style ${String(productNumber).padStart(2, "0")}`,
         type: group.name,
         category: group.name,
         image,
+        images: {
+          front: image,
+          ...(productAngleImages[`${group.folder}/${productNumber}`] || {}),
+        },
         imagePath: path,
         description: collectionDescriptions[group.name],
         stockStatus: ["In Stock", "Ready to Ship", "Secure Payment"],
