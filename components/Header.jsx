@@ -3,7 +3,7 @@ import "./Header.css";
 import logo from "../assets/logo.jpeg";
 import { inr, SHIRTS } from "../data.js";
 import { ProductImage } from "./ProductImage.jsx";
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 
 export default function Header({ go, cartCount, wishCount }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -142,7 +142,6 @@ export default function Header({ go, cartCount, wishCount }) {
                 onClick={() => setActiveMenu(activeMenu === link.label ? null : link.label)}
               >
                 {link.label}
-                <ChevronDown className="nav-chevron" size={14} aria-hidden="true" />
               </button>
               <div className="nav-dropdown">
                 <span className="nav-dropdown-title">Shop {link.label}</span>

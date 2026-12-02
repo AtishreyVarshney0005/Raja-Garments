@@ -12,7 +12,6 @@
 .header .nav-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
 }
 
 .header .nav-dropdown {
@@ -883,7 +882,6 @@
 }
 .header .nav-trigger {
   min-height: 46px;
-  gap: 6px;
   padding-right: clamp(5px, .65vw, 11px);
   padding-left: clamp(5px, .65vw, 11px);
   color: #fff;
@@ -894,13 +892,6 @@
 .header .nav-trigger:hover,
 .header .nav-item.expanded > .nav-trigger {
   color: #f1d8dd;
-}
-.header .nav-chevron {
-  flex: 0 0 auto;
-  transition: transform .2s ease;
-}
-.header .nav-item.expanded .nav-chevron {
-  transform: rotate(180deg);
 }
 .header .nav-dropdown {
   border-color: #eadfe1;
