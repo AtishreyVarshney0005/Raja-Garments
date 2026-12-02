@@ -43,6 +43,7 @@ export default function App() {
   const searchQuery = searchParams.get("q") || "";
   const showAllProducts = searchParams.get("all") === "1";
   const selectedCategory = searchParams.get("category") || "";
+  const initialSort = searchParams.get("sort") || "";
   const page = getPage(pathname);
   const productId = Number(pathname.split("/").pop());
   const product = SHIRTS.find((shirt) => shirt.id === productId) || SHIRTS[0];
@@ -57,11 +58,22 @@ export default function App() {
     navigate("/cart");
   };
 
-  const toggleWishlist = (item) => {
+  const toggleWishlist = (itemOrId) => {
+    const itemId = typeof itemOrId === "number" ? itemOrId : itemOrId.id;
     setWishlist((items) =>
-      items.includes(item.id)
-        ? items.filter((id) => id !== item.id)
-        : [...items, item.id],
+      items.includes(itemId)
+        ? items.filter((id) => id !== itemId)
+        : [...items, itemId],
+    );
+  };
+
+  const updateCartQuantity = (lineId, quantity) => {
+    setCart((items) =>
+      items.map((item) =>
+        item.lineId === lineId
+          ? { ...item, quantity: Math.max(1, Math.min(10, quantity)) }
+          : item,
+      ),
     );
   };
 
@@ -69,16 +81,27 @@ export default function App() {
     <div className="app">
       <Header
         go={navigate}
-        cartCount={cart.length}
+        cartCount={cart.reduce((count, item) => count + (item.quantity || 1), 0)}
         wishCount={wishlist.length}
       />
-      {page === "home" && <HomePage go={navigate} />}
+      {page === "home" && (
+        <HomePage
+          go={navigate}
+          addToCart={addToCart}
+          toggleWishlist={toggleWishlist}
+          wishlist={wishlist}
+        />
+      )}
       {page === "products" && (
         <ListingPage
-          key={`${searchQuery}-${selectedCategory}-${showAllProducts}`}
+          key={`${searchQuery}-${selectedCategory}-${showAllProducts}-${initialSort}`}
           go={navigate}
+          addToCart={addToCart}
+          toggleWishlist={toggleWishlist}
+          wishlist={wishlist}
           initialQuery={searchQuery}
           initialCategory={selectedCategory}
+          initialSort={initialSort}
         />
       )}
       {page === "product" && (
@@ -96,6 +119,7 @@ export default function App() {
         <CartPage
           items={cart}
           go={navigate}
+          updateQuantity={updateCartQuantity}
           removeItem={(lineId) =>
             setCart((items) => items.filter((item) => item.lineId !== lineId))
           }

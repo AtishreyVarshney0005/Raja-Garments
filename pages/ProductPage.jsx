@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import "./ProductPage.css";
 import { COLORS, REVIEWS, SHIRTS, discount, inr } from "../data.js";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Stars } from "../components/Reviews.jsx";
@@ -13,18 +14,44 @@ export default function ProductPage({
 }) {
   const [size, setSize] = useState(item.sizes.includes("M") ? "M" : item.sizes[0]);
   const [selectedColor, setSelectedColor] = useState(item.color);
+  const [quantity, setQuantity] = useState(1);
   const [activeView, setActiveView] = useState("front");
+  const [zoomOpen, setZoomOpen] = useState(false);
   const productViews = [
     { id: "front", label: "Front", src: item.images?.front || item.image },
     { id: "left", label: "Left", src: item.images?.left },
     { id: "right", label: "Right", src: item.images?.right },
     { id: "back", label: "Back", src: item.images?.back },
-  ];
+  ].filter((view) => view.src);
   const selectedView =
     productViews.find((view) => view.id === activeView) || productViews[0];
   const relatedProducts = SHIRTS
     .filter((product) => product.category === item.category && product.id !== item.id)
     .slice(0, 4);
+  const ratingReviews = item.reviews > 0 ? REVIEWS.slice(0, 3) : [];
+  const fabric = item.productDetails?.find(([label]) => label === "Fabric")?.[1];
+  const material = item.productDetails?.find(([label]) => label === "Material")?.[1];
+  const fit = item.productDetails?.find(([label]) => label === "Fit")?.[1];
+
+  useEffect(() => {
+    if (!zoomOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setZoomOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [zoomOpen]);
+
+  const selectedItem = { ...item, size, color: selectedColor, quantity };
+  const reviewsLink = () => document.getElementById("customer-reviews")?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
 
   return (
     <main className="product-page">
@@ -40,63 +67,81 @@ export default function ProductPage({
         <span aria-hidden="true">/</span>
         <span aria-current="page">{item.name}</span>
       </nav>
+
       <div className="product-layout">
-        <div className="gallery">
-          <ProductImage
-            className="product-image-main"
-            src={selectedView.src}
-            alt={`${item.name} - ${selectedView.label} view`}
-            loading="eager"
-          />
-          <div className="product-view-options" role="group" aria-label="Product image views">
-            {productViews.map((view) => (
+        <section
+          className={`gallery${productViews.length > 1 ? " has-product-views" : ""}`}
+          aria-label="Product images"
+        >
+          <div className="product-image-stage">
+            <ProductImage
+              className="product-image-main"
+              src={selectedView?.src}
+              alt={`${item.name}${selectedView ? ` — ${selectedView.label} view` : ""}`}
+              loading="eager"
+            />
+            {selectedView?.src && (
               <button
-                key={view.id}
                 type="button"
-                className="product-view-option"
-                disabled={!view.src}
-                aria-label={
-                  view.src
-                    ? `${view.label} product view`
-                    : `${view.label} photo not uploaded`
-                }
-                aria-pressed={activeView === view.id}
-                onClick={() => setActiveView(view.id)}
+                className="product-zoom-trigger"
+                onClick={() => setZoomOpen(true)}
+                aria-label="Open a larger product image"
               >
-                {view.src ? (
-                  <img src={view.src} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  <span className="product-view-unavailable">Photo needed</span>
-                )}
-                <span>{view.label}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10.8" cy="10.8" r="6.4" />
+                  <path d="m15.5 15.5 5 5M10.8 7.5v6.6M7.5 10.8h6.6" />
+                </svg>
+                <span>Zoom</span>
               </button>
-            ))}
+            )}
+            <button
+              type="button"
+              className={"product-image-wishlist" + (isWishlisted ? " on" : "")}
+              onClick={toggleWishlist}
+              aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+              aria-pressed={isWishlisted}
+            >
+              {isWishlisted ? "♥" : "♡"}
+            </button>
+            {discount(item) > 0 && (
+              <span className="product-image-offer">{discount(item)}% OFF</span>
+            )}
           </div>
-          <button
-            type="button"
-            className={"product-image-wishlist" + (isWishlisted ? " on" : "")}
-            onClick={toggleWishlist}
-            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-            aria-pressed={isWishlisted}
-          >
-            {isWishlisted ? "♥" : "♡"}
-          </button>
-        </div>
+          {productViews.length > 1 && (
+            <div className="product-view-options" role="group" aria-label="Product image views">
+              {productViews.map((view) => (
+                <button
+                  key={view.id}
+                  type="button"
+                  className="product-view-option"
+                  aria-label={`${view.label} product view`}
+                  aria-pressed={activeView === view.id}
+                  onClick={() => setActiveView(view.id)}
+                >
+                  <img src={view.src} alt="" loading="lazy" decoding="async" />
+                  <span>{view.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
         <section className="product-info">
-          <p className="product-category">RAJA GARMENTS <span>•</span> {item.category} COLLECTION</p>
+          <p className="product-category">
+            <span className="product-category-mark" aria-hidden="true">✳</span>
+            RAJA GARMENTS <span>·</span> {item.category} COLLECTION
+          </p>
           <h1 className="page-title">{item.name}</h1>
-          {item.reviews > 0 && (
-            <div className="product-rating">
+          {item.reviews > 0 ? (
+            <button type="button" className="product-rating" onClick={reviewsLink}>
               <Stars n={Math.round(item.rating)} />
-              <span>{item.rating.toFixed(1)}</span>
-              <span className="product-review-count">({item.reviews} reviews)</span>
-            </div>
+              <strong>{item.rating.toFixed(1)}</strong>
+              <span className="product-review-count">{item.reviews} reviews</span>
+            </button>
+          ) : (
+            <p className="product-new-arrival">New arrival <span>·</span> A fresh find from our collection</p>
           )}
-          {item.stockStatus && (
-            <div className="product-status-badges">
-              {item.stockStatus.map((status) => <span key={status}>{status}</span>)}
-            </div>
-          )}
+
           <div className="product-price-block">
             <div className="product-price-line">
               <p className="price">{inr(item.price)}</p>
@@ -105,21 +150,26 @@ export default function ProductPage({
             </div>
             <small>Inclusive of all taxes</small>
           </div>
-          {item.description && (
-            <section className="product-description" aria-labelledby="product-description-heading">
-              <h2 id="product-description-heading">Description</h2>
-              <p>{item.description}</p>
-            </section>
-          )}
+
+          <p className="product-description-copy">
+            {item.description || `A considered piece from our ${item.category.toLowerCase()} collection. Thoughtfully chosen for easy styling and everyday wear.`}
+          </p>
+
+          <div className="product-stock-line">
+            <span className="stock-indicator" aria-hidden="true" />
+            <strong>{item.stockStatus?.[0] || "Available"}</strong>
+            <span>Ready for a new home</span>
+          </div>
+
           <div className="product-color-option">
-            <span>Select colour <strong>{selectedColor.name}</strong></span>
+            <span className="product-option-label">Colour <strong>{selectedColor.name}</strong></span>
             <div className="product-color-options" role="group" aria-label="Select colour">
               {COLORS.map((color) => (
                 <button
                   key={color.name}
                   type="button"
                   className={"product-color-swatch" + (selectedColor.name === color.name ? " selected" : "")}
-                  style={{ backgroundColor: color.hex }}
+                  style={{ "--swatch-color": color.hex }}
                   aria-label={color.name}
                   aria-pressed={selectedColor.name === color.name}
                   title={color.name}
@@ -128,89 +178,123 @@ export default function ProductPage({
               ))}
             </div>
           </div>
-          {!item.productDetails && <div className="product-highlights">
-            <h2>Product highlights</h2>
-            <ul>
-              <li>From our {item.category.toLowerCase()} collection</li>
-              <li>Available sizes: {item.sizes.join(", ")}</li>
-              <li>Choose your size before adding to bag</li>
-            </ul>
-          </div>}
-          <div className="row-title">
-            <h2 className="label">Select size</h2>
-            <a href="#size-chart" className="link">Size chart</a>
+
+          <div className="product-size-heading">
+            <span className="product-option-label">Select size <strong>{size}</strong></span>
+            <a href="#size-guide">Size guide <span aria-hidden="true">↗</span></a>
           </div>
-          <div className="chips">
+          <div className="product-size-options" role="group" aria-label="Select size">
             {item.sizes.map((itemSize) => (
               <button
                 key={itemSize}
-                className={"chip sm round" + (itemSize === size ? " on" : "")}
+                type="button"
+                className={"product-size-chip" + (itemSize === size ? " selected" : "")}
+                aria-pressed={itemSize === size}
                 onClick={() => setSize(itemSize)}
-              >{itemSize}</button>
+              >
+                {itemSize}
+              </button>
             ))}
           </div>
-          <div className="product-actions">
+
+          <div className="product-purchase-row">
+            <div className="product-quantity" aria-label="Quantity">
+              <button
+                type="button"
+                aria-label="Decrease quantity"
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+              >−</button>
+              <output aria-live="polite" aria-label="Selected quantity">{quantity}</output>
+              <button
+                type="button"
+                aria-label="Increase quantity"
+                disabled={quantity >= 10}
+                onClick={() => setQuantity((value) => Math.min(10, value + 1))}
+              >+</button>
+            </div>
             <button
               type="button"
-              className="primary wide"
-              onClick={() => addToCart({ ...item, size, color: selectedColor })}
+              className="product-add-button"
+              onClick={() => addToCart(selectedItem)}
             >
               Add to Cart <span aria-hidden="true">→</span>
             </button>
             <button
               type="button"
-              className="buy-now-button"
-              onClick={() => buyNow({ ...item, size, color: selectedColor })}
+              className="product-buy-button"
+              onClick={() => buyNow(selectedItem)}
+              aria-label="Buy now"
             >
-              Buy Now <span aria-hidden="true">→</span>
+              Buy now
             </button>
           </div>
-          {(item.paymentMethods || item.returnPolicy) && (
-            <div className="product-service-info">
-              {item.paymentMethods?.map((method) => <span key={method}>{method}</span>)}
-              {item.returnPolicy && <span>{item.returnPolicy}</span>}
-            </div>
-          )}
-          <div className="product-accordions">
-            <details open>
-              <summary>Product details</summary>
-              <dl>
-                {item.productDetails
-                  ? item.productDetails.map(([label, value]) => (
-                    <div key={label}><dt>{label}</dt><dd>{label === "Colour" ? selectedColor.name : value}</dd></div>
-                  ))
-                  : (
-                    <>
-                      <div><dt>Collection</dt><dd>{item.category}</dd></div>
-                      <div><dt>Style code</dt><dd>RG-{String(item.id).padStart(4, "0")}</dd></div>
-                      <div><dt>Available sizes</dt><dd>{item.sizes.join(", ")}</dd></div>
-                    </>
-                  )}
-              </dl>
-            </details>
-            <details id="size-chart">
-              <summary>Size &amp; fit</summary>
-              <p>{item.sizeFit || `Available sizes for this style: ${item.sizes.join(", ")}.`}</p>
-            </details>
-            <details>
-              <summary>Wash care</summary>
-              <p>{item.careInstructions || "Please follow the care instructions provided with the garment."}</p>
-            </details>
-            {item.manufacturer && (
-              <details>
-                <summary>More information</summary>
-                <dl>
-                  <div><dt>Manufactured and marketed by</dt><dd>{item.manufacturer}</dd></div>
-                  <div><dt>Country of origin</dt><dd>{item.countryOfOrigin}</dd></div>
-                </dl>
-              </details>
-            )}
+
+          <div className="product-promise-row">
+            <div><span aria-hidden="true">✦</span><p><strong>Thoughtfully selected</strong><small>Quality you can feel</small></p></div>
+            <div><span aria-hidden="true">↗</span><p><strong>Secure checkout</strong><small>Safe, simple payments</small></p></div>
           </div>
         </section>
       </div>
+
+      <section className="product-information" aria-label="Product and delivery information">
+        <details open>
+          <summary><span>01</span> Product details</summary>
+          <div className="product-accordion-content">
+            <p>{item.description || `Meet a versatile favourite from the Raja Garments ${item.category.toLowerCase()} collection.`}</p>
+            <dl className="product-specifications">
+              <div><dt>Category</dt><dd>{item.type || item.category}</dd></div>
+              <div><dt>Fabric</dt><dd>{fabric || "Refer to garment label"}</dd></div>
+              <div><dt>Material</dt><dd>{material || "Composition details on garment label"}</dd></div>
+              <div><dt>Fit</dt><dd>{fit || item.sizeFit || "Designed for comfortable everyday wear"}</dd></div>
+              <div><dt>Colour</dt><dd>{selectedColor.name}</dd></div>
+              {item.productDetails?.filter(([label]) => !["Fabric", "Fit", "Colour"].includes(label)).map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+            <p className="product-care-note">{item.careInstructions || "For best results, follow the care instructions on the garment label."}</p>
+          </div>
+        </details>
+        <details id="size-guide">
+          <summary><span>02</span> Size guide</summary>
+          <div className="product-accordion-content">
+            <p>Available sizes: <strong>{item.sizes.join(" · ")}</strong></p>
+            <p>Choose your usual size for a familiar fit. If you are between sizes, consider the larger size. For children’s styles, check the age and measurements on the garment label.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>03</span> Shipping &amp; delivery</summary>
+          <div className="product-accordion-content">
+            <p>Delivery availability and estimated arrival dates are confirmed at checkout for your location. Orders are carefully packed and prepared for dispatch.</p>
+            <p>{item.paymentMethods?.join(" · ") || "Secure payment options are shown during checkout."}</p>
+          </div>
+        </details>
+        <details>
+          <summary><span>04</span> Returns &amp; exchange</summary>
+          <div className="product-accordion-content">
+            <p>{item.returnPolicy || "Return and exchange eligibility can vary by style. Please contact Raja Garments before sending an item back; keep the garment unused with its original tags attached."}</p>
+          </div>
+        </details>
+      </section>
+
+      <section className="product-promo-banner">
+        <div className="product-promo-mark" aria-hidden="true">✳</div>
+        <div>
+          <p>THE RAJA EDIT <span>·</span> A LITTLE MORE TO LOVE</p>
+          <h2>Find your next forever favourite.</h2>
+          <span>Explore the collection and enjoy up to {discount(item)}% off this style.</span>
+        </div>
+        <button type="button" onClick={() => go("/products?all=1")}>
+          Explore the collection <span aria-hidden="true">→</span>
+        </button>
+      </section>
+
       {relatedProducts.length > 0 && (
         <section className="related-products" aria-labelledby="related-products-heading">
-          <h2 id="related-products-heading" className="section-title">More from {item.category}</h2>
+          <div className="product-section-heading">
+            <p>MADE TO GO TOGETHER</p>
+            <h2 id="related-products-heading">More from {item.category}</h2>
+          </div>
           <div className="related-products-grid">
             {relatedProducts.map((product) => (
               <button
@@ -229,21 +313,43 @@ export default function ProductPage({
           </div>
         </section>
       )}
-      {item.reviews > 0 && (
-        <>
-          <div className="row-title reviews-title">
-            <h2 className="section-title">Customer reviews ({item.reviews})</h2>
-            <b>{item.rating.toFixed(1)}/5</b>
+
+      <section className="product-reviews-section" id="customer-reviews" aria-labelledby="customer-reviews-heading">
+        <div className="product-reviews-heading">
+          <div>
+            <p>NOTES FROM OUR CUSTOMERS</p>
+            <h2 id="customer-reviews-heading">Customer reviews</h2>
           </div>
+          {item.reviews > 0 && <strong>{item.rating.toFixed(1)} <span>★</span> <small>({item.reviews})</small></strong>}
+        </div>
+        {ratingReviews.length > 0 ? (
           <div className="reviews product-reviews">
-            {REVIEWS.slice(2).map((review) => (
+            {ratingReviews.map((review) => (
               <blockquote key={review.name} className="review">
-                <b>{review.name}</b> <Stars n={review.stars} />
-                <p>{review.text}</p>
+                <Stars n={review.stars} />
+                <p>“{review.text}”</p>
+                <cite>{review.name} <span>· Verified customer</span></cite>
               </blockquote>
             ))}
           </div>
-        </>
+        ) : (
+          <p className="product-no-reviews">Be the first to share your thoughts on this style.</p>
+        )}
+      </section>
+
+      {zoomOpen && selectedView?.src && (
+        <div
+          className="product-zoom-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setZoomOpen(false);
+          }}
+        >
+          <section className="product-zoom-dialog" role="dialog" aria-modal="true" aria-label={`${item.name} enlarged image`}>
+            <button type="button" aria-label="Close enlarged image" onClick={() => setZoomOpen(false)}>×</button>
+            <img src={selectedView.src} alt={`${item.name} — ${selectedView.label} view`} />
+          </section>
+        </div>
       )}
     </main>
   );

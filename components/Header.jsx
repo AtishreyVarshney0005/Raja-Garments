@@ -3,11 +3,13 @@ import "./Header.css";
 import logo from "../assets/logo.jpeg";
 import { inr, SHIRTS } from "../data.js";
 import { ProductImage } from "./ProductImage.jsx";
+import { ChevronDown, Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 
 export default function Header({ go, cartCount, wishCount }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchTriggerRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -69,13 +71,16 @@ export default function Header({ go, cartCount, wishCount }) {
     { label: "Sale", items: ["View All Sale Styles"] },
   ];
   const categoryLabels = ["Men", "Women", "Kids", "New Born"];
-  const categoryPath = (label) =>
-    categoryLabels.includes(label)
-      ? `/products?category=${encodeURIComponent(label)}`
-      : "/products?all=1";
+  const categoryPath = (label) => {
+    if (categoryLabels.includes(label)) {
+      return `/products?category=${encodeURIComponent(label)}`;
+    }
+    return label === "New In" ? "/products?sort=newest" : "/products?all=1";
+  };
   const navigate = (path) => {
     setMenuOpen(false);
     setActiveMenu(null);
+    setProfileOpen(false);
     setSearchOpen(false);
     setSearchQuery("");
     go(path);
@@ -106,9 +111,7 @@ export default function Header({ go, cartCount, wishCount }) {
           aria-expanded={menuOpen}
           aria-controls="main-navigation"
         >
-          <span />
-          <span />
-          <span />
+          {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
         <button
           className="brand-lockup"
@@ -116,6 +119,9 @@ export default function Header({ go, cartCount, wishCount }) {
           aria-label="Raja Garments home"
         >
           <img className="brand-logo" src={logo} alt="" />
+          <span className="brand-copy">
+            
+          </span>
         </button>
         <nav
           id="main-navigation"
@@ -136,6 +142,7 @@ export default function Header({ go, cartCount, wishCount }) {
                 onClick={() => setActiveMenu(activeMenu === link.label ? null : link.label)}
               >
                 {link.label}
+                <ChevronDown className="nav-chevron" size={14} aria-hidden="true" />
               </button>
               <div className="nav-dropdown">
                 <span className="nav-dropdown-title">Shop {link.label}</span>
@@ -163,19 +170,18 @@ export default function Header({ go, cartCount, wishCount }) {
             aria-expanded={searchOpen}
             aria-controls="header-search-panel"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.8" cy="10.8" r="6.4" />
-              <path d="m15.5 15.5 5 5" />
-            </svg>
+            <Search aria-hidden="true" />
           </button>
           <button
             className={`icon-btn wishlist-trigger${wishCount > 0 ? " has-items" : ""}`}
             onClick={() => navigate("/wishlist")}
             aria-label={wishCount > 0 ? `Open wishlist, ${wishCount} items` : "Open wishlist"}
           >
-            <svg className="wishlist-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20.8 8.7c0 5.2-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.7a4.7 4.7 0 0 1 8.8-2.3 4.7 4.7 0 0 1 8.8 2.3Z" />
-            </svg>
+            <Heart
+              className="wishlist-icon"
+              aria-hidden="true"
+              fill={wishCount > 0 ? "currentColor" : "none"}
+            />
             {wishCount > 0 && <i className="badge">{wishCount}</i>}
           </button>
           <button
@@ -183,12 +189,28 @@ export default function Header({ go, cartCount, wishCount }) {
             onClick={() => navigate("/cart")}
             aria-label={cartCount > 0 ? `Open cart, ${cartCount} items` : "Open cart"}
           >
-            <svg className="cart-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 8h14l1.2 12H3.8L5 8Z" />
-              <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-            </svg>
+            <ShoppingBag className="cart-icon" aria-hidden="true" />
             {cartCount > 0 && <i className="badge">{cartCount}</i>}
           </button>
+          <div className="profile-menu-wrap">
+            <button
+              className="icon-btn profile-trigger"
+              onClick={() => setProfileOpen((open) => !open)}
+              aria-label="Open account menu"
+              aria-expanded={profileOpen}
+              aria-controls="profile-menu"
+            >
+              <UserRound aria-hidden="true" />
+            </button>
+            {profileOpen && (
+              <div className="profile-menu" id="profile-menu">
+                <span>YOUR RAJA EDIT</span>
+                <strong>Make it yours.</strong>
+                <button type="button" onClick={() => navigate("/wishlist")}>Saved styles <span>♡</span></button>
+                <button type="button" onClick={() => navigate("/cart")}>Your shopping bag <span>→</span></button>
+              </div>
+            )}
+          </div>
         </div>
         {searchOpen && (
           <div
@@ -215,7 +237,7 @@ export default function Header({ go, cartCount, wishCount }) {
                   aria-label="Close search"
                   onClick={closeSearch}
                 >
-                  ×
+                  <X aria-hidden="true" />
                 </button>
               </div>
               <form className="header-search-form" role="search" onSubmit={submitSearch}>
@@ -228,10 +250,7 @@ export default function Header({ go, cartCount, wishCount }) {
                   onChange={(event) => setSearchQuery(event.target.value)}
                 />
                 <button type="submit" aria-label="See all search results">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="10.8" cy="10.8" r="6.4" />
-                    <path d="m15.5 15.5 5 5" />
-                  </svg>
+                  <Search aria-hidden="true" />
                 </button>
               </form>
               {searchQuery.trim() ? (

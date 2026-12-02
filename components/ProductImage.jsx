@@ -11,7 +11,7 @@ export function ProductImage({ src, alt, className = "", loading = "lazy" }) {
           alt={alt}
           loading={loading}
           decoding="async"
-          fetchPriority={loading === "eager" ? "high" : undefined}
+          fetchpriority={loading === "eager" ? "high" : undefined}
         />
       ) : (
         <div className="product-image-placeholder" aria-hidden="true">

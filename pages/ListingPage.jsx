@@ -1,141 +1,366 @@
 import { useMemo, useState } from "react";
-import { COLORS, SHIRTS, discount, inr } from "../data.js";
-import { ProductImage } from "../components/ProductImage.jsx";
+import {
+  ArrowDownWideNarrow,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import ProductCard from "../components/ProductCard.jsx";
+import { fabricOf, inr, SHIRTS } from "../data.js";
+import "./ListingPage.css";
 
-const productCategories = [...new Set(SHIRTS.map((product) => product.category))];
-const availableSizes = [...new Set(SHIRTS.flatMap((product) => product.sizes))];
+const categories = [...new Set(SHIRTS.map((product) => product.category))].sort();
+const sizes = [...new Set(SHIRTS.flatMap((product) => product.sizes))].sort(
+  new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare,
+);
+const fabrics = [
+  ...new Set(SHIRTS.map((product) => fabricOf(product)).filter(Boolean)),
+  "Not specified",
+].sort((a, b) => a.localeCompare(b));
+const minPrice = Math.min(...SHIRTS.map((product) => product.price));
+const maxPrice = Math.max(...SHIRTS.map((product) => product.price));
+const sortModes = ["popularity", "low", "high", "newest"];
 
-export default function ListingPage({ go, initialQuery = "", initialCategory = "" }) {
-  const [type, setType] = useState(initialCategory || "All");
-  const [sort, setSort] = useState("popularity");
+function initialFilters(category = "") {
+  return {
+    categories: category ? [category] : [],
+    sizes: [],
+    fabrics: [],
+    minPrice,
+    maxPrice,
+  };
+}
+
+export default function ListingPage({
+  go,
+  addToCart,
+  toggleWishlist,
+  wishlist = [],
+  initialQuery = "",
+  initialCategory = "",
+  initialSort = "popularity",
+}) {
   const [query, setQuery] = useState(initialQuery);
-  const [sizes, setSizes] = useState([]);
-  const [colors, setColors] = useState([]);
+  const [sort, setSort] = useState(() =>
+    sortModes.includes(initialSort) ? initialSort : "popularity",
+  );
+  const [draftFilters, setDraftFilters] = useState(() =>
+    initialFilters(initialCategory),
+  );
+  const [appliedFilters, setAppliedFilters] = useState(() =>
+    initialFilters(initialCategory),
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const toggle = (values, setValues, value) =>
-    setValues(values.includes(value)
-      ? values.filter((item) => item !== value)
-      : [...values, value]);
+  const products = useMemo(() => {
+    const searchTerm = query.trim().toLowerCase();
+    const filtered = SHIRTS.filter((product) => {
+      const productFabric = fabricOf(product) || "Not specified";
+      const matchesSearch =
+        !searchTerm ||
+        `${product.name} ${product.type} ${product.category} ${product.color?.name || ""} ${productFabric}`
+          .toLowerCase()
+          .includes(searchTerm);
 
-  const items = useMemo(() => {
-    let filtered = SHIRTS.filter((shirt) =>
-      (type === "All" || shirt.category === type) &&
-      `${shirt.name} ${shirt.type} ${shirt.color.name}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
-    );
-    if (sizes.length) {
-      filtered = filtered.filter((shirt) => shirt.sizes.some((size) => sizes.includes(size)));
-    }
-    if (colors.length) {
-      filtered = filtered.filter((shirt) => colors.includes(shirt.color.name));
-    }
+      return (
+        matchesSearch &&
+        (!appliedFilters.categories.length ||
+          appliedFilters.categories.includes(product.category)) &&
+        (!appliedFilters.sizes.length ||
+          product.sizes.some((size) => appliedFilters.sizes.includes(size))) &&
+        (!appliedFilters.fabrics.length ||
+          appliedFilters.fabrics.includes(productFabric)) &&
+        product.price >= appliedFilters.minPrice &&
+        product.price <= appliedFilters.maxPrice
+      );
+    });
+
     const sorters = {
       popularity: (a, b) => b.popularity - a.popularity,
       low: (a, b) => a.price - b.price,
       high: (a, b) => b.price - a.price,
+      newest: (a, b) => b.id - a.id,
     };
-    return [...filtered].sort(sorters[sort]);
-  }, [type, sort, query, sizes, colors]);
+    return filtered.sort(sorters[sort]);
+  }, [appliedFilters, query, sort]);
 
-  const filterCount = Number(sizes.length > 0) + Number(colors.length > 0);
+  const priceRangeApplied =
+    appliedFilters.minPrice !== minPrice || appliedFilters.maxPrice !== maxPrice;
+  const filterCount =
+    appliedFilters.categories.length +
+    appliedFilters.sizes.length +
+    appliedFilters.fabrics.length +
+    Number(priceRangeApplied);
+
+  const toggleFilter = (group, value) => {
+    setDraftFilters((current) => ({
+      ...current,
+      [group]: current[group].includes(value)
+        ? current[group].filter((item) => item !== value)
+        : [...current[group], value],
+    }));
+  };
+
+  const clearFilters = () => {
+    const cleared = initialFilters();
+    setDraftFilters(cleared);
+    setAppliedFilters(cleared);
+  };
+
+  const applyFilters = (event) => {
+    event.preventDefault();
+    setAppliedFilters(draftFilters);
+    setFiltersOpen(false);
+  };
+
+  const updateMinimumPrice = (value) => {
+    const next = Number(value);
+    setDraftFilters((current) => ({
+      ...current,
+      minPrice: Math.min(next, current.maxPrice),
+    }));
+  };
+
+  const updateMaximumPrice = (value) => {
+    const next = Number(value);
+    setDraftFilters((current) => ({
+      ...current,
+      maxPrice: Math.max(next, current.minPrice),
+    }));
+  };
 
   return (
-    <main className="listing-page">
-      <p className="eyebrow">RAJA GARMENTS · SIRA</p>
-      <h1 className="page-title">
-        {query ? `Search results for “${query}”` : type === "All" ? "Shop All Collections" : `${type} Collection`}{" "}
-        <small>({items.length} items)</small>
-      </h1>
-      <input
-        className="search input"
-        placeholder="Search products, categories, colours..."
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          if (event.target.value.trim()) setType("All");
-        }}
-      />
-      <div className="chips">
-        {["All", ...productCategories].map((itemType) => (
+    <main className="store-listing-page">
+      <nav className="store-listing-breadcrumb" aria-label="Breadcrumb">
+        <button type="button" onClick={() => go("/")}>Home</button>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Shop</span>
+      </nav>
+
+      <header className="store-listing-heading">
+        <div>
+          <p className="store-section-eyebrow">THE RAJA COLLECTION</p>
+          <h1>
+            {initialQuery
+              ? "Find your style"
+              : initialCategory
+                ? `${initialCategory} collection`
+                : "Shop all styles"}
+          </h1>
+          <p>Thoughtful everyday favourites and occasion-ready pieces.</p>
+        </div>
+        <span className="store-listing-count">{products.length} styles</span>
+      </header>
+
+      <div className="store-catalogue">
+        {filtersOpen && (
           <button
-            key={itemType}
-            className={"chip" + (itemType === type ? " on" : "")}
-            onClick={() => setType(itemType)}
-          >
-            {itemType === "All" ? "All products" : itemType}
-          </button>
-        ))}
-      </div>
-      <div className="toolbar">
-        <button className="chip on" onClick={() => setFiltersOpen((open) => !open)}>
-          Filters ({filterCount}) ≡
-        </button>
-        <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort by">
-          <option value="popularity">Sort by: Popularity</option>
-          <option value="low">Price: Low to High</option>
-          <option value="high">Price: High to Low</option>
-        </select>
-      </div>
-      {filtersOpen && (
-        <div className="filter-panel">
-          <p>Size</p>
-          <div className="chips">
-            {availableSizes.map((size) => (
-              <button
-                key={size}
-                className={"chip sm" + (sizes.includes(size) ? " on" : "")}
-                onClick={() => toggle(sizes, setSizes, size)}
-              >{size}</button>
-            ))}
-          </div>
-          <p>Color</p>
-          <div className="chips">
-            {COLORS.map((color) => (
-              <button
-                key={color.name}
-                className={"chip sm" + (colors.includes(color.name) ? " on" : "")}
-                onClick={() => toggle(colors, setColors, color.name)}
-              >{color.name}</button>
-            ))}
-          </div>
-        </div>
-      )}
-      {(sizes.length > 0 || colors.length > 0) && (
-        <div className="applied">
-          {sizes.length > 0 && (
-            <span className="tag">Size: {sizes.join(", ")} <button onClick={() => setSizes([])} aria-label="Clear size">×</button></span>
-          )}
-          {colors.length > 0 && (
-            <span className="tag">Color: {colors.join(", ")} <button onClick={() => setColors([])} aria-label="Clear color">×</button></span>
-          )}
-        </div>
-      )}
-      {items.length === 0 ? (
-        <p className="empty">No products match these filters. Clear a filter to see more.</p>
-      ) : (
-        <div className="grid">
-          {items.map((shirt) => (
-            <button key={shirt.id} className="card" onClick={() => go(`/products/${shirt.id}`)}>
-              <ProductImage src={shirt.image} alt={shirt.name} />
-              <b>{shirt.name}</b>
-              <span>{inr(shirt.price)} <s>{inr(shirt.mrp)}</s> <em>{discount(shirt)}% off</em></span>
+            className="store-filter-backdrop"
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setFiltersOpen(false)}
+          />
+        )}
+        <aside
+          className={`store-filter-sidebar${filtersOpen ? " is-open" : ""}`}
+          aria-label="Product filters"
+        >
+          <div className="store-filter-header">
+            <div>
+              <p>REFINE YOUR EDIT</p>
+              <h2>Filters</h2>
+            </div>
+            <button
+              className="store-filter-close"
+              type="button"
+              aria-label="Close filters"
+              onClick={() => setFiltersOpen(false)}
+            >
+              <X aria-hidden="true" />
             </button>
-          ))}
-        </div>
-      )}
-      <button
-        className="primary wide"
-        onClick={() => {
-          setType("All");
-          setSizes([]);
-          setColors([]);
-          setQuery("");
-        }}
-      >
-        Explore all products
-      </button>
+          </div>
+
+          <form onSubmit={applyFilters}>
+            <fieldset className="store-filter-group">
+              <legend>Category</legend>
+              {categories.map((category) => (
+                <label className="store-filter-option" key={category}>
+                  <input
+                    type="checkbox"
+                    checked={draftFilters.categories.includes(category)}
+                    onChange={() => toggleFilter("categories", category)}
+                  />
+                  <span className="store-filter-check"><Check aria-hidden="true" /></span>
+                  <span>{category}</span>
+                  <small>
+                    {SHIRTS.filter((product) => product.category === category).length}
+                  </small>
+                </label>
+              ))}
+            </fieldset>
+
+            <fieldset className="store-filter-group">
+              <legend>Size</legend>
+              <div className="store-filter-size-grid">
+                {sizes.map((size) => (
+                  <label
+                    className={`store-size-option${draftFilters.sizes.includes(size) ? " is-selected" : ""}`}
+                    key={size}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={draftFilters.sizes.includes(size)}
+                      onChange={() => toggleFilter("sizes", size)}
+                    />
+                    <span>{size}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="store-filter-group store-price-filter">
+              <legend>Price range</legend>
+              <div className="store-price-values">
+                <span>{inr(draftFilters.minPrice)}</span>
+                <span>{inr(draftFilters.maxPrice)}</span>
+              </div>
+              <label className="store-range-label">
+                <span className="visually-hidden">Minimum price</span>
+                <input
+                  type="range"
+                  min={minPrice}
+                  max={maxPrice}
+                  step="50"
+                  value={draftFilters.minPrice}
+                  onChange={(event) => updateMinimumPrice(event.target.value)}
+                />
+              </label>
+              <label className="store-range-label">
+                <span className="visually-hidden">Maximum price</span>
+                <input
+                  type="range"
+                  min={minPrice}
+                  max={maxPrice}
+                  step="50"
+                  value={draftFilters.maxPrice}
+                  onChange={(event) => updateMaximumPrice(event.target.value)}
+                />
+              </label>
+            </fieldset>
+
+            <fieldset className="store-filter-group">
+              <legend>Fabric</legend>
+              {fabrics.map((fabric) => (
+                <label className="store-filter-option" key={fabric}>
+                  <input
+                    type="checkbox"
+                    checked={draftFilters.fabrics.includes(fabric)}
+                    onChange={() => toggleFilter("fabrics", fabric)}
+                  />
+                  <span className="store-filter-check"><Check aria-hidden="true" /></span>
+                  <span>{fabric}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            <div className="store-filter-actions">
+              <button className="store-filter-apply" type="submit">
+                Apply filters <ArrowRight aria-hidden="true" />
+              </button>
+              <button
+                className="store-filter-clear"
+                type="button"
+                onClick={clearFilters}
+              >
+                Clear all
+              </button>
+            </div>
+          </form>
+        </aside>
+
+        <section className="store-catalogue-results" aria-label="Products">
+          <div className="store-results-toolbar">
+            <label className="store-product-search">
+              <Search aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search styles, colours..."
+                aria-label="Search products"
+              />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear product search"
+                  onClick={() => setQuery("")}
+                >
+                  <X aria-hidden="true" />
+                </button>
+              )}
+            </label>
+            <button
+              className="store-mobile-filter-button"
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Filters{filterCount ? ` (${filterCount})` : ""}
+            </button>
+            <label className="store-sort-control">
+              <ArrowDownWideNarrow aria-hidden="true" />
+              <span>Sort by</span>
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+                aria-label="Sort products"
+              >
+                <option value="popularity">Popularity</option>
+                <option value="low">Price: Low to High</option>
+                <option value="high">Price: High to Low</option>
+                <option value="newest">New Arrivals</option>
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </label>
+          </div>
+
+          <div className="store-results-summary">
+            <p>
+              Showing <strong>{products.length}</strong> of {SHIRTS.length} styles
+            </p>
+            {filterCount > 0 && (
+              <button type="button" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
+          </div>
+
+          {products.length ? (
+            <div className="store-product-grid">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  go={go}
+                  addToCart={addToCart}
+                  toggleWishlist={() => toggleWishlist(product.id)}
+                  isWishlisted={wishlist.includes(product.id)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="store-empty-results">
+              <span aria-hidden="true">✳</span>
+              <h2>No styles found just yet</h2>
+              <p>Try changing your search or clearing one of the selected filters.</p>
+              <button type="button" onClick={clearFilters}>Clear filters</button>
+            </div>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

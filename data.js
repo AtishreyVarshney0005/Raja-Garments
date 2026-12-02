@@ -170,3 +170,9 @@ export const SHIRTS = [
 export const inr = (amount) => `₹${amount.toLocaleString("en-IN")}`;
 export const discount = (product) =>
   Math.round(((product.mrp - product.price) / product.mrp) * 100);
+export const fabricOf = (product) =>
+  product.fabric ||
+  product.productDetails?.find(
+    ([label]) => label.toLowerCase() === "fabric",
+  )?.[1] ||
+  "";
