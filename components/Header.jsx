@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import "./Header.css";
 import logo from "../assets/logo.jpeg";
-import { inr, SHIRTS } from "../data.js";
+import { inr } from "../data.js";
 import { ProductImage } from "./ProductImage.jsx";
 import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 
-export default function Header({ go, cartCount, wishCount }) {
+export default function Header({ go, cartCount, wishCount, products }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -86,7 +86,7 @@ export default function Header({ go, cartCount, wishCount }) {
     go(path);
   };
   const searchResults = searchQuery.trim()
-    ? SHIRTS.filter((shirt) =>
+    ? products.filter((shirt) =>
       `${shirt.name} ${shirt.type} ${shirt.color.name}`
         .toLowerCase()
         .includes(searchQuery.trim().toLowerCase()),

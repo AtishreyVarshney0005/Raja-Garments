@@ -9,22 +9,12 @@ import {
   X,
 } from "lucide-react";
 import ProductCard from "../components/ProductCard.jsx";
-import { fabricOf, inr, SHIRTS } from "../data.js";
+import { fabricOf, inr } from "../data.js";
 import "./ListingPage.css";
 
-const categories = [...new Set(SHIRTS.map((product) => product.category))].sort();
-const sizes = [...new Set(SHIRTS.flatMap((product) => product.sizes))].sort(
-  new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare,
-);
-const fabrics = [
-  ...new Set(SHIRTS.map((product) => fabricOf(product)).filter(Boolean)),
-  "Not specified",
-].sort((a, b) => a.localeCompare(b));
-const minPrice = Math.min(...SHIRTS.map((product) => product.price));
-const maxPrice = Math.max(...SHIRTS.map((product) => product.price));
 const sortModes = ["popularity", "low", "high", "newest"];
 
-function initialFilters(category = "") {
+function initialFilters(category = "", minPrice, maxPrice) {
   return {
     categories: category ? [category] : [],
     sizes: [],
@@ -42,22 +32,33 @@ export default function ListingPage({
   initialQuery = "",
   initialCategory = "",
   initialSort = "popularity",
+  catalogProducts,
 }) {
+  const categories = [...new Set(catalogProducts.map((product) => product.category))].sort();
+  const sizes = [...new Set(catalogProducts.flatMap((product) => product.sizes || []))].sort(
+    new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare,
+  );
+  const fabrics = [
+    ...new Set(catalogProducts.map((product) => fabricOf(product)).filter(Boolean)),
+    "Not specified",
+  ].sort((a, b) => a.localeCompare(b));
+  const minPrice = Math.min(...catalogProducts.map((product) => product.price));
+  const maxPrice = Math.max(...catalogProducts.map((product) => product.price));
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState(() =>
     sortModes.includes(initialSort) ? initialSort : "popularity",
   );
   const [draftFilters, setDraftFilters] = useState(() =>
-    initialFilters(initialCategory),
+    initialFilters(initialCategory, minPrice, maxPrice),
   );
   const [appliedFilters, setAppliedFilters] = useState(() =>
-    initialFilters(initialCategory),
+    initialFilters(initialCategory, minPrice, maxPrice),
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const products = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
-    const filtered = SHIRTS.filter((product) => {
+    const filtered = catalogProducts.filter((product) => {
       const productFabric = fabricOf(product) || "Not specified";
       const matchesSearch =
         !searchTerm ||
@@ -70,7 +71,7 @@ export default function ListingPage({
         (!appliedFilters.categories.length ||
           appliedFilters.categories.includes(product.category)) &&
         (!appliedFilters.sizes.length ||
-          product.sizes.some((size) => appliedFilters.sizes.includes(size))) &&
+          (product.sizes || []).some((size) => appliedFilters.sizes.includes(size))) &&
         (!appliedFilters.fabrics.length ||
           appliedFilters.fabrics.includes(productFabric)) &&
         product.price >= appliedFilters.minPrice &&
@@ -85,7 +86,7 @@ export default function ListingPage({
       newest: (a, b) => b.id - a.id,
     };
     return filtered.sort(sorters[sort]);
-  }, [appliedFilters, query, sort]);
+  }, [appliedFilters, catalogProducts, query, sort]);
 
   const priceRangeApplied =
     appliedFilters.minPrice !== minPrice || appliedFilters.maxPrice !== maxPrice;
@@ -105,7 +106,7 @@ export default function ListingPage({
   };
 
   const clearFilters = () => {
-    const cleared = initialFilters();
+    const cleared = initialFilters("", minPrice, maxPrice);
     setDraftFilters(cleared);
     setAppliedFilters(cleared);
   };
@@ -196,7 +197,7 @@ export default function ListingPage({
                   <span className="store-filter-check"><Check aria-hidden="true" /></span>
                   <span>{category}</span>
                   <small>
-                    {SHIRTS.filter((product) => product.category === category).length}
+                    {catalogProducts.filter((product) => product.category === category).length}
                   </small>
                 </label>
               ))}
@@ -329,7 +330,7 @@ export default function ListingPage({
 
           <div className="store-results-summary">
             <p>
-              Showing <strong>{products.length}</strong> of {SHIRTS.length} styles
+              Showing <strong>{products.length}</strong> of {catalogProducts.length} styles
             </p>
             {filterCount > 0 && (
               <button type="button" onClick={clearFilters}>

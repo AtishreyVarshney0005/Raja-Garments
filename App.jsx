@@ -8,8 +8,43 @@ import ListingPage from "./pages/ListingPage.jsx";
 import ProductPage from "./pages/ProductPage.jsx";
 import WishlistPage from "./pages/WishlistPage.jsx";
 import { SHIRTS } from "./data.js";
+import AdminPage from "./pages/AdminPage.jsx";
+import { DEFAULT_CAROUSEL_SLIDES } from "./homeCarousel.js";
+import {
+  getStorefrontCatalog,
+  getStorefrontCarousel,
+  saveAdminCarousel,
+  saveAdminProducts,
+} from "./adminApi.js";
+
+const LOCAL_PRODUCTS_BY_ID = new Map(SHIRTS.map((product) => [product.id, product]));
+const LOCAL_CAROUSEL_BY_ID = new Map(DEFAULT_CAROUSEL_SLIDES.map((slide) => [slide.id, slide]));
+
+function resolveBundledProductImages(products) {
+  return products.map((product) => {
+    const localProduct = LOCAL_PRODUCTS_BY_ID.get(product.id);
+    const image = product.image?.startsWith("/src/assets/")
+      ? localProduct?.image || product.image
+      : product.image;
+    const images = Object.fromEntries(Object.entries(product.images || {}).map(([angle, source]) => [
+      angle,
+      source?.startsWith("/src/assets/")
+        ? localProduct?.images?.[angle] || image
+        : source,
+    ]));
+    return { ...product, image, ...(Object.keys(images).length ? { images } : {}) };
+  });
+}
+
+function resolveBundledCarouselImages(slides) {
+  return slides.map((slide) => {
+    if (!slide.image?.startsWith("/src/assets/")) return slide;
+    return { ...slide, image: LOCAL_CAROUSEL_BY_ID.get(slide.id)?.image || slide.image };
+  });
+}
 
 function getPage(path) {
+  if (path === "/admin") return "admin";
   if (path === "/cart") return "cart";
   if (path === "/wishlist") return "wishlist";
   if (path.startsWith("/products/")) return "product";
@@ -23,6 +58,27 @@ export default function App() {
   );
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
+  const [products, setProducts] = useState(SHIRTS);
+  const [carouselSlides, setCarouselSlides] = useState(DEFAULT_CAROUSEL_SLIDES);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getStorefrontCatalog(), getStorefrontCarousel()])
+      .then(([catalog, slides]) => {
+        if (!active) return;
+        if (Array.isArray(catalog.products) && catalog.products.length) {
+          setProducts(resolveBundledProductImages(catalog.products));
+        }
+        if (Array.isArray(slides) && slides.length) {
+          setCarouselSlides(resolveBundledCarouselImages(slides));
+        }
+      })
+      .catch((error) => console.error("Could not load storefront data from the backend.", error));
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const handlePopState = () =>
@@ -37,6 +93,21 @@ export default function App() {
     setPath(`${window.location.pathname}${window.location.search}`);
     window.scrollTo(0, 0);
   };
+  const saveProducts = async (nextProducts) => {
+    const savedProducts = await saveAdminProducts(nextProducts);
+    const resolvedProducts = resolveBundledProductImages(savedProducts);
+    setProducts(resolvedProducts);
+    return resolvedProducts;
+  };
+  const saveCarousel = async (nextSlides) => {
+    if (nextSlides.length < 1 || nextSlides.length > 8) {
+      throw new Error("The homepage carousel must contain between 1 and 8 images.");
+    }
+    const savedSlides = await saveAdminCarousel(nextSlides);
+    const resolvedSlides = resolveBundledCarouselImages(savedSlides);
+    setCarouselSlides(resolvedSlides);
+    return resolvedSlides;
+  };
 
   const pathname = path.split("?")[0];
   const searchParams = new URLSearchParams(path.split("?")[1] || "");
@@ -46,8 +117,8 @@ export default function App() {
   const initialSort = searchParams.get("sort") || "";
   const page = getPage(pathname);
   const productId = Number(pathname.split("/").pop());
-  const product = SHIRTS.find((shirt) => shirt.id === productId) || SHIRTS[0];
-  const wishlistItems = SHIRTS.filter((shirt) => wishlist.includes(shirt.id));
+  const product = products.find((shirt) => shirt.id === productId) || products[0];
+  const wishlistItems = products.filter((shirt) => wishlist.includes(shirt.id));
 
   const addToCart = (item) => {
     setCart((items) => [...items, { ...item, lineId: `${item.id}-${Date.now()}` }]);
@@ -77,25 +148,43 @@ export default function App() {
     );
   };
 
+  if (page === "admin") {
+    return (
+      <AdminPage
+        products={products}
+        onProductsChange={saveProducts}
+        carouselSlides={carouselSlides}
+        onCarouselSlidesChange={saveCarousel}
+        onProductsLoaded={(loadedProducts) => setProducts(resolveBundledProductImages(loadedProducts))}
+        onCarouselLoaded={(loadedSlides) => setCarouselSlides(resolveBundledCarouselImages(loadedSlides))}
+        go={navigate}
+      />
+    );
+  }
+
   return (
     <div className="app">
       <Header
         go={navigate}
+        products={products}
         cartCount={cart.reduce((count, item) => count + (item.quantity || 1), 0)}
         wishCount={wishlist.length}
       />
       {page === "home" && (
         <HomePage
           go={navigate}
+          products={products}
           addToCart={addToCart}
           toggleWishlist={toggleWishlist}
           wishlist={wishlist}
+          carouselSlides={carouselSlides}
         />
       )}
       {page === "products" && (
         <ListingPage
           key={`${searchQuery}-${selectedCategory}-${showAllProducts}-${initialSort}`}
           go={navigate}
+          catalogProducts={products}
           addToCart={addToCart}
           toggleWishlist={toggleWishlist}
           wishlist={wishlist}
@@ -108,6 +197,7 @@ export default function App() {
         <ProductPage
           key={product.id}
           item={product}
+          products={products}
           go={navigate}
           addToCart={addToCart}
           buyNow={buyNow}

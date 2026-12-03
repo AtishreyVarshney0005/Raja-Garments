@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import "./ProductPage.css";
-import { COLORS, REVIEWS, SHIRTS, discount, inr } from "../data.js";
+import { COLORS, REVIEWS, discount, inr } from "../data.js";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Stars } from "../components/Reviews.jsx";
 
 export default function ProductPage({
   item,
+  products,
   addToCart,
   buyNow,
   isWishlisted,
@@ -25,7 +26,7 @@ export default function ProductPage({
   ].filter((view) => view.src);
   const selectedView =
     productViews.find((view) => view.id === activeView) || productViews[0];
-  const relatedProducts = SHIRTS
+  const relatedProducts = products
     .filter((product) => product.category === item.category && product.id !== item.id)
     .slice(0, 4);
   const ratingReviews = item.reviews > 0 ? REVIEWS.slice(0, 3) : [];

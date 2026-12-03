@@ -13,13 +13,8 @@ import menCategory from "../assets/shop-by-feature/men.jpg";
 import womenCategory from "../assets/shop-by-feature/women.jpg";
 import kidsCategory from "../assets/shop-by-feature/kids.jpg";
 import newbornCategory from "../assets/shop-by-feature/new-born.jpg";
-import festiveBanner from "../assets/crousel/C2.jpg";
-import eleganceBanner from "../assets/crousel/C3.jpg";
-import togetherBanner from "../assets/crousel/C4.jpg";
-import occasionBanner from "../assets/crousel/C5.jpg";
-import celebrationBanner from "../assets/crousel/C6.jpg";
 import ProductCard from "../components/ProductCard.jsx";
-import { SHIRTS } from "../data.js";
+import { DEFAULT_CAROUSEL_SLIDES } from "../homeCarousel.js";
 import "./HomePage.css";
 
 const categories = [
@@ -36,85 +31,24 @@ const shoppingBenefits = [
   { icon: Headphones, title: "Here to help", detail: "Personal support" },
 ];
 
-const heroSlides = [
-  {
-    image: festiveBanner,
-    alt: "Model in a yellow festive outfit at an evening celebration",
-    eyebrow: "FESTIVE FAVOURITES · RAJA GARMENTS",
-    title: "Find your",
-    emphasis: "festive glow.",
-    description: "Beautifully considered occasionwear for every celebration.",
-    cta: "Shop women's edit",
-    href: "/products?category=Women",
-    badge: "Festive favourites",
-    copySide: "right",
-    mobilePosition: "22%",
-  },
-  {
-    image: eleganceBanner,
-    alt: "Model in an elegant black embroidered outfit",
-    eyebrow: "THE NEW SEASON · RAJA GARMENTS",
-    title: "A little",
-    emphasis: "everyday elegance.",
-    description: "Refresh your wardrobe with pieces that feel effortlessly special.",
-    cta: "Explore all styles",
-    href: "/products?all=1",
-    badge: "The Raja edit",
-    copySide: "left",
-    mobilePosition: "50%",
-  },
-  {
-    image: togetherBanner,
-    alt: "Women sharing a festive moment in elegant outfits",
-    eyebrow: "MADE FOR TOGETHERNESS",
-    title: "Style to share",
-    emphasis: "moments that matter.",
-    description: "Gather, celebrate, and make memories in looks you'll love.",
-    cta: "Shop the collection",
-    href: "/products?category=Women",
-    badge: "Made for moments",
-    copySide: "right",
-    mobilePosition: "22%",
-  },
-  {
-    image: occasionBanner,
-    alt: "Models in red occasionwear with intricate embroidery",
-    eyebrow: "THE RAJA FESTIVE EDIT",
-    title: "Make every",
-    emphasis: "entrance unforgettable.",
-    description: "Rich colour and graceful detail for your most special days.",
-    cta: "Shop festive styles",
-    href: "/products?category=Women",
-    badge: "Occasion ready",
-    copySide: "right",
-    mobilePosition: "40%",
-  },
-  {
-    image: celebrationBanner,
-    alt: "Friends celebrating together in traditional occasionwear",
-    eyebrow: "A LITTLE MORE TO LOVE",
-    title: "Celebrate",
-    emphasis: "in your own way.",
-    description: "Find the look that feels just right for every occasion.",
-    cta: "Explore the collection",
-    href: "/products?all=1",
-    badge: "Celebrate together",
-    copySide: "right",
-    mobilePosition: "40%",
-  },
-];
-
 export default function HomePage({
   go,
   addToCart,
   toggleWishlist,
   wishlist = [],
+  products,
+  carouselSlides = DEFAULT_CAROUSEL_SLIDES,
 }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [carouselHovered, setCarouselHovered] = useState(false);
   const [carouselFocused, setCarouselFocused] = useState(false);
-  const currentSlide = heroSlides[activeSlide];
+  const slides = carouselSlides.length ? carouselSlides : DEFAULT_CAROUSEL_SLIDES;
+  const currentSlide = slides[activeSlide] || slides[0];
+
+  useEffect(() => {
+    setActiveSlide((current) => Math.min(current, slides.length - 1));
+  }, [slides.length]);
 
   useEffect(() => {
     if (
@@ -127,19 +61,19 @@ export default function HomePage({
     }
 
     const timer = window.setInterval(() => {
-      setActiveSlide((current) => (current + 1) % heroSlides.length);
+      setActiveSlide((current) => (current + 1) % slides.length);
     }, 6000);
 
     return () => window.clearInterval(timer);
-  }, [carouselPaused, carouselHovered, carouselFocused]);
+  }, [carouselPaused, carouselHovered, carouselFocused, slides.length]);
 
   const showSlide = (index) => {
-    setActiveSlide((index + heroSlides.length) % heroSlides.length);
+    setActiveSlide((index + slides.length) % slides.length);
   };
 
   const featuredProducts = ["Women", "Men", "Kids", "New Born"]
     .map((category) =>
-      SHIRTS.filter(
+      products.filter(
         (product) => product.category === category && product.image,
       ).sort((a, b) => b.popularity - a.popularity)[0],
     )
@@ -172,7 +106,7 @@ export default function HomePage({
           className="store-home-hero-copy"
           role="group"
           aria-roledescription="slide"
-          aria-label={`${activeSlide + 1} of ${heroSlides.length}`}
+          aria-label={`${activeSlide + 1} of ${slides.length}`}
         >
           <p className="store-home-eyebrow">{currentSlide.eyebrow}</p>
           <h1 id="store-home-heading">
@@ -201,7 +135,7 @@ export default function HomePage({
             <ArrowLeft aria-hidden="true" />
           </button>
           <div className="store-home-carousel-dots" role="group" aria-label="Choose a slide">
-            {heroSlides.map((slide, index) => (
+            {slides.map((slide, index) => (
               <button
                 className={`store-home-carousel-dot${index === activeSlide ? " active" : ""}`}
                 key={slide.badge}
